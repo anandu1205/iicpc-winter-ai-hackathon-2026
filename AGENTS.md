@@ -1,11 +1,9 @@
-# ChatGPT project context
+# Repository context
 
-This directory is a local mirror of the ChatGPT project “IICPC Winter AI Hackathon 2026”.
+This repository is the development workspace for the IICPC Winter AI Hackathon 2026.
 
-- Treat every file under `sources/` as read-only reference material.
-- Do not edit, rename, move, or delete synced project files.
-- These files may be replaced the next time a task is created from this ChatGPT project.
-
+- Official competition materials are in the sibling directory ../resources/ relative to the repository root.
+- Treat all official competition materials as read-only. Do not edit, rename, move, or delete them.
 
 ## Project instructions
 
