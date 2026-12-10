@@ -1,0 +1,46 @@
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Local editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated output
+/artifacts/
+/build/
+/dist/
+/coverage/
+*.log
+
+# Additional local secrets and credential files
+.envrc
+.secrets/
+secrets/
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Virtual environments and dependency output
+.venv/
+venv/
+virtualenv/
+node_modules/
+
+# Tool and interpreter caches
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Generated run output
+/outputs/
