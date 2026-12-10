@@ -76,3 +76,14 @@ and prepare thoroughly for technical interviews.
 This is a month-long competition.
 Aim for a competitive, thoroughly evaluated solution,
 not merely a working prototype.
+
+## Supervised agent coordination
+
+- The current Codex chat is the Orchestrator. It alone delegates to the six specialists described in [the agent workflow](docs/agent-workflow.md). Specialists must never spawn, fork, or delegate to further agents.
+- Run no more than three specialists concurrently, for four slots including the Orchestrator. Delegate only independent work. Assign separate Git worktrees to independent parallel tasks that write files. Supply the actual read-only resource path in worktree briefs.
+- Include the objective, scope, permitted files, constraints, acceptance criteria, and required evidence in every assignment. Require findings, changes, commands, test results, risks, and recommended next actions in every result.
+- Keep official materials read-only. Never alter an official evaluation harness to influence results, and never invent benchmarks, test results, or performance claims.
+- Do not draft or rewrite competition documents that require personal authorship. Record AI-assisted work for disclosure where required. Block autonomous competition implementation until the relevant track policy is verified and the user has approved that work.
+- Preserve the existing human approvals. Obtain explicit user approval before major architecture, technology, feature, expenditure, deployment, and submission decisions. An in-sandbox action or approved command is separate from approval of a competition decision.
+- Preserve the current sandbox and approval settings. A read-only role brief is a behavioral instruction. OS-level enforcement comes from the session sandbox.
+- If this chat cannot load the repository-specific roles, use the built-in-agent fallback in the workflow and carry over the same task scope, safeguards, approvals, and concurrency limit.

@@ -1,0 +1,5 @@
+[agents]
+# Three child threads plus the Orchestrator.
+max_concurrent_threads_per_session = 3
+# Codex V1 only. All roles prohibit recursive delegation.
+max_depth = 1
