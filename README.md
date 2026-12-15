@@ -28,6 +28,11 @@ The baseline uses FIFO admission for up to eight active requests, decodes one to
 
 The judge entry point in `submission.py` currently runs the same engine for both variant names. The independent practice oracle calls Qwen directly with explicit positions and its own generation loop. Public exactness establishes agreement with that oracle on the tested traces. The organizer's hidden traces and reference timing remain unverified.
 
+## Diagnostic profiling
+
+The December 15 hosted T4 diagnostics verified token exactness across the control, host, and CUDA runs. See the [evidence record](docs/progress/diagnostic-evidence.md) for the verified baseline, profiler perturbation, and bottleneck findings. The [Colab runbook](docs/progress/diagnostic-profiling.md) reproduces the experiment in separate processes. Diagnostic timings stay outside competition comparisons.
+
+
 ## Local correctness checks
 
 Run from the repository root.
