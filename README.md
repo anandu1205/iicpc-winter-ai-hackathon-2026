@@ -20,20 +20,35 @@ The official competition materials are in ../resources/. Treat them as read-only
 
 Store raw benchmark and experiment output in ../artifacts/runs/. Store packaged submission candidates in ../artifacts/submissions/.
 
-## Current status
+## Baseline status
 
-Workspace setup is complete. Drafts on Two Clocks is the approved track. The current milestone covers the CPU scheduler and public replay contract.
+Drafts on Two Clocks is the approved track. The target-only baseline passed the synthetic canary, three real-target integration checks, and all six public practice trials. See [STATUS.md](STATUS.md) for the checkpoint and the [baseline freeze record](docs/progress/baseline-freeze.md) for measurements, checksums, and the profiling plan.
 
-## CPU scheduler and replay checks
+The baseline uses FIFO admission for up to eight active requests, decodes one token per already-decoding request, then runs one 128-token prefill chunk for the oldest request in prefill. A slot freed during a step is filled at the next step. This is a provisional interpretation of the organizer's reference, isolated in `BaselineEngine._admit_at_step_entry` and covered by a scheduler test.
 
-From the repository root, run:
+The judge entry point in `submission.py` currently runs the same engine for both variant names. The independent practice oracle calls Qwen directly with explicit positions and its own generation loop. Public exactness establishes agreement with that oracle on the tested traces. The organizer's hidden traces and reference timing remain unverified.
+
+## Local correctness checks
+
+Run from the repository root.
 
 ```text
 python -B -m unittest discover -s tests -v
 ```
 
-The tests use the standard library, scripted forwards, and a fake clock. The canary test reads the original `adapter-canary.json` from the extracted official kit in the sibling resources directory. For a checkout without that sibling, set `IICPC_DRAFTS_KIT` to the extracted `drafts-on-two-clocks` directory.
+The CPU suite uses scripted forwards and a fake clock. It reads the synthetic canary and public workload fixture from the extracted official kit in the sibling resources directory. For a checkout without that sibling, set `IICPC_DRAFTS_KIT` to the extracted `drafts-on-two-clocks` directory.
 
-The baseline fills open slots once at step entry. A slot freed during a step is available on the next step. This is a provisional interpretation of the organizer's reference, isolated in `BaselineEngine._admit_at_step_entry` and its scheduler test.
+The untimed T4 integration checks use `run_t4_checks(model)` in `tests/test_qwen_t4.py`. Supply the pinned Qwen2.5-1.5B base model in FP16, in evaluation mode, with SDPA on one hosted Colab T4. The checks cover actual rotary positions and cache lengths, exact tokens against the isolated oracle, request and replay isolation, and continuation after a test-controlled EOS.
 
-The replay returns raw token IDs, scheduled arrival times, and commit times. Preserve this evidence alongside the exact code revision, kit checksum, model revision, runtime versions, GPU, and workload when real trials begin. The fake-clock tests are contract checks. They supply no GPU timings or evidence of parity with the organizer's reference.
+## Reproduce the archived public baseline
+
+On a hosted Colab T4, run the official kit setup script and restart the Python session. Verify the original kit and snapshot archive against the [recorded checksums](docs/progress/baseline-freeze.md#source-and-evidence). Unpack the M3 source snapshot separately from the official kit. Run from the extracted source root, using the original participant ZIP and a results directory that does not exist yet.
+
+```bash
+python -B -m benchmarks.run_baseline \
+  --kit "/path/to/original-participant-kit.zip" \
+  --out "/path/to/new-baseline-results-directory" \
+  --source-zip-sha256 5d1ed09daa491f6e5dbcbc9b8fa6fb9c88f984ec93a2a442895cdc39675a526a
+```
+
+The runner prepares inputs and oracle outputs before timing. It warms up each workload, then measures three fresh replays with callback timestamps and peak allocated GPU memory. Keep the raw JSON, metric summary, provenance, and log with the source checksum outside the Git working tree. The all-variant command and final `results/practice.json` are pending.
