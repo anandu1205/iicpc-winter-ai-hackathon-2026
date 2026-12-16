@@ -1,10 +1,12 @@
-"""Judge entry point for reference-only integration testing."""
+"""Judge adapter for bounded decode batching and its frozen serial ablation."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, Protocol
 
 from src.baseline_engine import BaselineEngine
+from src.decode_batching import BatchingEngine
+from src.qwen_batch_forward import QwenBatchForward
 from src.qwen_forward import QwenForward
 
 if TYPE_CHECKING:
@@ -19,7 +21,12 @@ class Context(Protocol):
 
 
 def make_engine(context: Context, variant: Literal["optimized", "ablation"]) -> BaselineEngine:
-    """Both variant names run the reference until a mechanism is approved."""
+    """Keep serial prefill and disable only decode batching for the ablation."""
     if variant not in ("optimized", "ablation"):
         raise ValueError(f"Unsupported adapter variant: {variant!r}")
-    return BaselineEngine(QwenForward(context.target, context.device), context.max_active)
+    serial = QwenForward(context.target, context.device)
+    if variant == "ablation":
+        return BaselineEngine(serial, context.max_active)
+    return BatchingEngine(
+        serial, QwenBatchForward(context.target, context.device), context.max_active,
+    )

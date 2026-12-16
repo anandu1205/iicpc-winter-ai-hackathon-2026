@@ -1,18 +1,15 @@
 # Project status
 
-**December 15, 2026 · Milestone 4B evidence and Milestone 5A architecture review**
+**December 16, 2026 · Milestone 5E mechanism acceptance review**
 
-Drafts on Two Clocks is the approved track. The frozen target-only baseline is on private `main` at `82b807014f36a79d15d1b98c11190b0f12f807c8`.
+Drafts on Two Clocks is the approved track. The frozen target-only baseline is at `82b807014f36a79d15d1b98c11190b0f12f807c8`. The latest committed milestone on local and tracking `main` is the [M4B diagnostic evidence](docs/progress/diagnostic-evidence.md).
 
-| Milestone | Verified evidence |
+| Milestone | Verified result |
 | --- | --- |
-| M1 · Scheduler and replay | Committed at `90b0874`. FIFO admission, decode-before-prefill, request-owned cache, and immediate callbacks. |
-| M2 · Pinned Qwen and independent oracle | Three hosted T4 integration checks passed. Nine source files match the tested snapshot. |
-| M3 · Public baseline | All 72 requests and 1,824 tokens matched the oracle across six T4 trials. Thirteen source files match the measured snapshot. |
-| M4A · Baseline freeze | The approved 12-file baseline is committed and synchronized with private `main`. See the [freeze record](docs/progress/baseline-freeze.md). |
-| M4B · Diagnostics | CPU suite passed 34 tests, with the GPU-only class skipped locally. On hosted T4, the control and both diagnostic modes passed all 18 trials. All 216 requests and 5,472 tokens matched the oracle. The [evidence record](docs/progress/diagnostic-evidence.md) is ready for commit review. |
-| M5A · Decode batching | Bounded one-token decode batching is the approved direction for architecture review. The concrete design and targeted T4 feasibility plan are pending approval. |
+| M1–M4A · Baseline | Scheduler, replay, pinned Qwen target, and isolated oracle verified. Three direct T4 tests passed. All 72 requests and 1,824 tokens matched the oracle across six public baseline trials. See the [freeze record](docs/progress/baseline-freeze.md). |
+| M4B · Diagnostics | The T4 control, host diagnostics, and CUDA diagnostics passed all 18 trials. Absent an independent causal measurement, the traces identify time spent in serial decode as the largest observed contributor to the two latency tails. |
+| M5A–5C · Feasibility | The bounded candidate passed 19 direct T4 decode rounds and both targeted replays, including heterogeneous masks and the 831-token cache boundary. |
+| M5D · Validation | All ten stress replays and all 18 public trials were oracle-exact. All three public guards passed. Against the frozen baseline, Burst p95 TTFT fell 44.1% and Pressure p95 worst steady-stream gap fell 53.7%. Peak allocation increased about 5% on each workload. See the [evidence record](docs/progress/decode-batching-evidence.md). |
+| M5E · Acceptance | Bounded decode batching is approved for `optimized` with serial `ablation`. The [decision](docs/decisions/bounded-decode-batching.md) and proposed commit are ready for review. The local CPU suite passed 48 tests, with the GPU-only class skipped. |
 
-The December 15 uninstrumented control measured **8.112 s** Burst p95 TTFT and **482.549 ms** Pressure p95 worst steady-stream gap. Serial decode forwards dominated the traced Burst admission wait and Pressure token gaps. Diagnostic timings are kept separate from control timings.
-
-Both submitted-adapter variant names currently execute the frozen serial baseline. Step-entry admission is provisional. Hidden exactness, reference timing parity, and the public release process remain open. The event announcement still needs to confirm the cutoff time and submission channel.
+The [fresh-T4 reproduction](docs/progress/decode-batching-benchmark.md#independent-fresh-t4-reproduction) awaits execution approval. Hidden-trace exactness, organizer reference timing parity, and the public release process remain open. The official cutoff time and submission channel still need confirmation from the event announcement. Final results packaging and the team's personally authored submission report remain separate release work.

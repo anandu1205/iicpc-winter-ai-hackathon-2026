@@ -26,7 +26,7 @@ Drafts on Two Clocks is the approved track. The target-only baseline passed the 
 
 The baseline uses FIFO admission for up to eight active requests, decodes one token per already-decoding request, then runs one 128-token prefill chunk for the oldest request in prefill. A slot freed during a step is filled at the next step. This is a provisional interpretation of the organizer's reference, isolated in `BaselineEngine._admit_at_step_entry` and covered by a scheduler test.
 
-The judge entry point in `submission.py` currently runs the same engine for both variant names. The independent practice oracle calls Qwen directly with explicit positions and its own generation loop. Public exactness establishes agreement with that oracle on the tested traces. The organizer's hidden traces and reference timing remain unverified.
+The working-tree judge entry point in `submission.py` uses the accepted bounded decode batching mechanism for `optimized` and the frozen serial engine for `ablation`. The targeted T4 checks, five stress cases, and 18 public trials were oracle-exact. Against the frozen baseline, the optimized adapter reduced Burst p95 time to first token by 44.1% and Pressure p95 worst steady-stream gap by 53.7%, with all public guards passing. See the [engineering decision](docs/decisions/bounded-decode-batching.md) and [measured evidence](docs/progress/decode-batching-evidence.md). The independent practice oracle calls Qwen directly with explicit positions and its own generation loop. Public exactness establishes agreement with that oracle on the tested traces. The organizer's hidden traces and reference timing remain unverified.
 
 ## Diagnostic profiling
 
@@ -56,4 +56,4 @@ python -B -m benchmarks.run_baseline \
   --source-zip-sha256 5d1ed09daa491f6e5dbcbc9b8fa6fb9c88f984ec93a2a442895cdc39675a526a
 ```
 
-The runner prepares inputs and oracle outputs before timing. It warms up each workload, then measures three fresh replays with callback timestamps and peak allocated GPU memory. Keep the raw JSON, metric summary, provenance, and log with the source checksum outside the Git working tree. The all-variant command and final `results/practice.json` are pending.
+The runner prepares inputs and oracle outputs before timing. It warms up each workload, then measures three fresh replays with callback timestamps and peak allocated GPU memory. Keep the raw JSON, metric summary, provenance, and log with the source checksum outside the Git working tree. The [all-variant runbook](docs/progress/decode-batching-benchmark.md) reproduces the stress and public comparison from the verified snapshot. Follow its [fresh-T4 procedure](docs/progress/decode-batching-benchmark.md#independent-fresh-t4-reproduction) for an independent session. Final submission packaging remains pending.
