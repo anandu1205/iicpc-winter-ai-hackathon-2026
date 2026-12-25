@@ -106,3 +106,27 @@ Using the organizer's latency formula with the frozen baseline, the public Burst
 Every optimized trial beat every serial trial on its workload's primary metric. The two serial controls differed by 10.8% on Burst median TTFT. Report the frozen-baseline gain as the primary estimate and retain the ablation result as a control. One T4 session and fixed variant order leave cross-session performance and runtime variation open. The tested stress cases and public oracle agreement do not establish hidden-trace correctness or organizer reference timing parity.
 
 The [mechanism decision](../decisions/bounded-decode-batching.md) records approval and the [runbook](decode-batching-benchmark.md#independent-fresh-t4-reproduction) defines the repeat.
+
+## Milestone M6 independent T4 reproduction
+
+The December 25, 2026 fresh T4 session repeated all ten stress replays and 18 public trials using the same source snapshot, kit, prepared inputs, pinned FP16 SDPA target, and package versions as December 16. All 112 stress and 216 public request executions matched the same saved oracles. Every stress batch count and padding rejection matched. All three public guards passed in both sessions. The driver remained `580.82.07`; the hosted image changed from `release-colab-external-images_20261214-060208_RC00` to `release-colab-external-images_20261217-060052_RC01`.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| `iicpc-5e-fresh-t4-evidence.zip` | `f8beaadf2c58791f20392fa1c38ed1b9a20f49ea0900be721aa8ccdaa2ea1dd6` |
+| December 25 raw results packaged as `results/practice.json` | `24055b758baa223e13e5b6d4816ec79a0bb5ee5f0c99a62fac37221315129d13` |
+
+The evidence audit checked the archive CRCs, 116 recorded artifact hashes and the 14-file source manifest. The December 16 and December 25 archives are retained separately outside Git. The packaged practice file is the unmodified December 25 18-trial record.
+
+| December 25 workload | Variant | p95 TTFT (s) | p95 worst gap (ms) | Makespan (s) | Tokens/s | Peak allocated (MiB) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Burst | Frozen baseline | 8.014 | — | 11.219 | 25.67 | 3,071.02 |
+| Burst | Optimized | 3.988 | — | 6.566 | 43.86 | 3,223.09 |
+| Burst | Serial ablation | 7.989 | — | 11.189 | 25.74 | 3,071.02 |
+| Pressure | Frozen baseline | 11.783 | 360.666 | 13.119 | 24.39 | 3,080.75 |
+| Pressure | Optimized | 5.906 | 180.614 | 6.920 | 46.24 | 3,233.96 |
+| Pressure | Serial ablation | 11.706 | 404.486 | 13.061 | 24.50 | 3,080.75 |
+
+Burst p95 TTFT improved 44.1% on December 16 and 50.2% on December 25 against each session's frozen baseline. Pressure p95 worst gap improved 53.7% and 49.9%. Optimized throughput rose across sessions from 38.49 to 43.86 tokens/s for Burst and from 42.74 to 46.24 tokens/s for Pressure. Peak allocations matched across sessions. The fresh T4 guard ceilings were 14.024 s for Burst makespan, 16.399 s for Pressure makespan, and 14.729 s for Pressure p95 TTFT.
+
+Two hosted sessions with the same fixed variant order support reproducibility on these public and stress traces. FP16 batch-shape sensitivity on hidden inputs and the judge's IPC timing remain open. The measured behavior and limits are engineering evidence for the team's separately authored report.

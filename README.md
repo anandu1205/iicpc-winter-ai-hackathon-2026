@@ -56,4 +56,14 @@ python -B -m benchmarks.run_baseline \
   --source-zip-sha256 5d1ed09daa491f6e5dbcbc9b8fa6fb9c88f984ec93a2a442895cdc39675a526a
 ```
 
-The runner prepares inputs and oracle outputs before timing. It warms up each workload, then measures three fresh replays with callback timestamps and peak allocated GPU memory. Keep the raw JSON, metric summary, provenance, and log with the source checksum outside the Git working tree. The [all-variant runbook](docs/progress/decode-batching-benchmark.md) reproduces the stress and public comparison from the verified snapshot. Follow its [fresh-T4 procedure](docs/progress/decode-batching-benchmark.md#independent-fresh-t4-reproduction) for an independent session. Final submission packaging remains pending.
+The runner prepares inputs and oracle outputs before timing. It warms up each workload, then measures three fresh replays with callback timestamps and peak allocated GPU memory. Keep the raw JSON, metric summary, provenance, and log with the source checksum outside the Git working tree. The [all-variant runbook](docs/progress/decode-batching-benchmark.md) reproduces the stress and public comparison from the verified snapshot. Follow its [fresh-T4 procedure](docs/progress/decode-batching-benchmark.md#independent-fresh-t4-reproduction) for an independent session.
+
+## Reproduce the submission practice results
+
+Use one hosted Colab NVIDIA T4 with the official participant kit setup and pinned packages. The adapter adds no Python dependencies. From the submitted checkout, point to the original kit ZIP and a new evidence directory outside that checkout.
+
+```bash
+python -B scripts/reproduce_practice.py --kit /content/participant-kit.zip --evidence-dir /content/iicpc-public-reproduction
+```
+
+The command checks the committed benchmark source manifest, runs the validated three-variant comparison, and writes `results/practice.json` after all 18 replays are exact. The evidence directory retains the source snapshot, raw trials, oracles, guard results, and provenance. The checked-in practice result comes from December 25. A local rerun produces new timings. See the [cross-session evidence](docs/progress/decode-batching-evidence.md#milestone-m6-independent-t4-reproduction) for the measured results.

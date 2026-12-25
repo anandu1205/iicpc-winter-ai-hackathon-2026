@@ -1,0 +1,24 @@
+{
+  "base_commit": "cd556f925e9b8c4fdf24ccd42f4749f613edfac4",
+  "baseline_commit": "82b807014f36a79d15d1b98c11190b0f12f807c8",
+  "baseline_source_base_commit": "90b0874ea79dbfd3521317e8bff4fc82a25f25c4",
+  "baseline_zip_sha256": "5d1ed09daa491f6e5dbcbc9b8fa6fb9c88f984ec93a2a442895cdc39675a526a",
+  "feasibility_snapshot_sha256": "2a6bb8508b8946bfe5a1260bc19699a4787863b4e3ec6b118f898f74ce2f4ab0",
+  "feasibility_evidence_sha256": "243c622d91b4b8dbf4c0d4bf91412473d79a7fe3c2af6ae347e1fccf883700f0",
+  "sha256": {
+    "submission.py": "e87bd5ca2a1b830bb0caf0279e1a6f94be919f64bb9e1efbd38c393c8d5f08ca",
+    "src/baseline_engine.py": "c434b0963fbcd0eb7838a1c9c42120b12cce52bba74491fe225d24ccefe5a091",
+    "src/qwen_forward.py": "afa1488c23c5c8c4b00dae5c26f751eaf4d0dde5a67dc02e310503165f2851ee",
+    "src/decode_batching.py": "a1e8fb010ce21204de9971c2ffbebb33eac2d6f948e588c5759e8929aba5137a",
+    "src/qwen_batch_forward.py": "f8442eacefd8560096753668de1de030a5d4c2592e425facab8cfb2cf4488559",
+    "benchmarks/replay.py": "899da2626076902f7ed2bed58cca10241a90f2021983f998a4b6df882746e2c2",
+    "benchmarks/metrics.py": "381141c92957f0553ecee8311bfe1c986117c9626a742bd2c52d297a0fd6617c",
+    "benchmarks/oracle.py": "13135e982e7e26d0dabef76fd71ec6099eb85b30a06a59e053a59e536c510438",
+    "benchmarks/run_baseline.py": "f6a2b3960d620fc2d27a9d814e6eedfce52202e2126371cab3119666fffccf43",
+    "benchmarks/check_decode_batching.py": "8a1fdcb9d3916b14230828d08094ef0cdbad726801ec79902007e7d1c95d3be6",
+    "benchmarks/compare_public.py": "d9d897e5399f208f0764f05e49d1ee09bef1765a2809066c9138446e840cc95d",
+    "benchmarks/stress_decode.py": "8e4c5b195d8c1329663dddd35bda9b5de2ae5d3a0115e24f73bafc422c27850f",
+    "tests/test_decode_batching.py": "5c178dae4c0f790c0c9f0ff4258e78e72a9998656fc47ad1cdb3e3d03d903b95",
+    "tests/test_compare_public.py": "22f54a2c4ecb8caa141a3bfa0926ac864ad850c3ba3230f880e2d8b896ef9f50"
+  }
+}
