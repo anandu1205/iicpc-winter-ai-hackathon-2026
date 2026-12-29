@@ -1,0 +1,161 @@
+\documentclass[11pt,a4paper]{article}
+\setlength{\textwidth}{160mm}
+\setlength{\textheight}{245mm}
+\setlength{\oddsidemargin}{-0.4mm}
+\setlength{\evensidemargin}{-0.4mm}
+\setlength{\topmargin}{-10mm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\newcommand{\href}[2]{\leavevmode\pdfstartlink attr{/Border [0 0 0]} user{/Subtype /Link /A << /S /URI /URI (#1) >>}#2\pdfendlink}
+\newcommand{\Repo}{https://github.com/anandu1205/iicpc-winter-ai-hackathon-2026}
+\newcommand{\EvidenceCommit}{82c17f553e6ab2ca7f71a6338d0780849cf6c726}
+\newcommand{\Block}[2]{\fbox{\parbox[c][12mm][c]{#1}{\centering\small #2}}}
+\newcommand{\To}{\ensuremath{\longrightarrow}}
+
+\begin{document}
+{\small\textbf{IICPC Winter AI Hackathon 2026 \quad / \quad Algorithmic Inference \& LLM Theory}\par}
+\vspace{9mm}
+{\LARGE\bfseries Improving LLM Inference Latency\\Through Bounded Decode Batching\par}
+\vspace{3mm}
+{\large Drafts on Two Clocks\par}
+Anandu \quad / \quad Solo submission
+
+\section{Problem and hypothesis}
+Large language model inference systems must serve multiple requests while keeping response latency low. Each request has two stages. Prefill processes the input prompt and builds its initial key--value (KV) cache. Decode uses that history to generate subsequent tokens.
+
+When several requests arrive close together, processing decode requests individually can increase waiting time. This project investigates whether grouping eligible decode operations can reduce both time to first token (TTFT) and gaps between tokens. The objective is to preserve the model, its FP16 precision, the exact generated tokens, and independent request state.
+
+\section{Baseline design}
+The baseline admits requests in first-in, first-out order. Requests wait until there is room. The engine supports up to eight active requests, each with independent generation state and a KV cache.
+
+At the start of a step, the engine fills available slots. It advances each ready decoder by one token using a separate model forward, then processes one prefill chunk of up to 128 tokens for the oldest unfinished prompt. The last prefill chunk emits the first token. The remaining tokens come from decode. The engine emits tokens through a synchronous callback and processes the full output budget through EOS.
+
+\begin{center}
+\Block{32mm}{Incoming\\requests}\ \To\
+\Block{39mm}{FIFO admission\\up to 8 active}\ \To\
+\Block{45mm}{Serial decode round\\one token per request}\\[4mm]
+\Block{76mm}{Then one prefill chunk\\for the oldest unfinished prompt}
+\par\small Baseline scheduler step
+\end{center}
+
+\clearpage
+\section{Profiling and bottleneck identification}
+The investigation focused on request scheduling and decode execution under concurrent workloads. It considered waiting time before a request receives its first token, repeated model execution during decoding, and waiting time between successive tokens of an active request.
+
+In the instrumented public runs, the slowest Burst request spent 87--91\% of its TTFT waiting for admission. Other requests' decode forwards occupied 83--85\% of that admission interval. On Pressure, other requests' decode forwards occupied 62--76\% of the worst measured steady-stream gaps. These measurements identify where time went in the traced replays. They do not isolate the cost of individual GPU kernels. \href{\Repo/blob/\EvidenceCommit/docs/progress/diagnostic-evidence.md}{Diagnostic trace summary}
+
+\section{Bounded decode batching}
+Bounded decode batching combines eligible requests into one model forward. Each participating request generates its next token while retaining independent generation state. The optimization retains FIFO admission, the eight-request limit, and chunked prefill. The serial ablation disables decode batching.
+
+The optimized engine groups consecutive ready decoders in admission order. A group contains at most four requests. The padding bound limits extra attention positions to 1.5 times the number of real positions, including the new token. A singleton uses the serial path. For \(B\) rows with pre-decode cache lengths \(L_i\) and \(M=\max_i L_i\), the bound is
+\[
+  \frac{B(M+1)}{\sum_{i=1}^{B}(L_i+1)}\le 1.5 .
+\]
+
+\begin{center}
+\Block{35mm}{Ready decoders\\in admission order}\ \To\
+\Block{37mm}{Bounded group\\or serial singleton}\ \To\
+\Block{40mm}{One token per row\\in the forward}\\[4mm]
+\Block{57mm}{Read back selected IDs\\and emit ready tokens}\ \To\
+\Block{61mm}{Compact the KV cache\\for each surviving request}
+\par\small Optimized decode path
+\end{center}
+
+\href{\Repo/blob/\EvidenceCommit/src/baseline_engine.py}{Baseline scheduler}\quad
+\href{\Repo/blob/\EvidenceCommit/src/decode_batching.py}{Group selection}\quad
+\href{\Repo/blob/\EvidenceCommit/submission.py}{Adapter and ablation}
+
+\clearpage
+\section{KV cache management}
+A transformer stores previously computed keys and values in a KV cache. Reusing them avoids recomputing the entire history at each decode step. Requests can have different prompt lengths and different numbers of generated tokens, so their cache histories need a common tensor width for a shared forward.
+
+\subsection*{Padding and attention mask}
+The engine left-pads shorter histories to the longest history in the group. The mask hides the padding and leaves the real history and new token visible. Equal-length groups do not need a padding mask.
+
+\begin{center}
+\begin{tabular}{lrrrrrrr}
+\hline
+Row & \multicolumn{5}{c}{Packed history} & New & Position ID\\
+\hline
+A & KV & KV & KV & KV & KV & KV & 5\\
+B & PAD & PAD & KV & KV & KV & KV & 3\\
+C & PAD & KV & KV & KV & KV & KV & 4\\
+\hline
+\end{tabular}
+\par\small Example with pre-decode history lengths 5, 3, and 4.
+\end{center}
+
+\subsection*{Position IDs and cache ownership}
+The new token uses its request's logical history length as its position ID. The common padded width sets the physical append column. For example, row B appends at column 5 but uses position ID 3. This preserves the logical context of a shorter request.
+
+After the forward, row-wise greedy selection chooses the highest logit and the lowest token ID on a tie. Only the selected IDs move back to the host. The engine emits those tokens in admission order before cache compaction. For each surviving request, compaction copies its valid history, including the new token, into independent storage. This keeps temporary batch padding out of later steps.
+\href{\Repo/blob/\EvidenceCommit/src/qwen_batch_forward.py}{Batch forward and cache implementation}
+
+\clearpage
+\section{Experimental methodology and results}
+The evaluation used Qwen2.5-1.5B on one hosted NVIDIA Tesla T4 per session. The target used FP16 and SDPA with PyTorch 2.12.0+cu126 and Transformers 5.15.1. The benchmark compared the frozen baseline, optimized candidate, and serial ablation. Each workload and variant received the official warmup and three fresh uninstrumented trials. The runner obtained oracle outputs outside replay timing. It reset peak GPU allocation after warmup and before each measured trial.
+
+\textbf{Metrics.} Let \(a_i\) be scheduled arrival, \(t_{i,j}\) be the host callback time for token \(j\), and \(S\) be the four steady Pressure streams.
+\[
+\begin{array}{r@{\;=\;}l}
+\mathrm{Burst\ TTFT}_{95} & \mathop{\mathrm{p95}}_i(t_{i,1}-a_i)\\
+\mathrm{Pressure\ gap}_{95} & \mathop{\mathrm{p95}}_{i\in S}\max_{j>1}(t_{i,j}-t_{i,j-1})\\
+\mathrm{makespan} & \max_i t_{i,\mathrm{last}}-\min_i a_i
+\end{array}
+\]
+Nearest-rank p95 selects the observation at rank \(\lceil 0.95n\rceil\). Peak allocation is the reported maximum allocated CUDA memory in MiB.
+
+\begin{center}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\hline
+Workload & Variant & Exact & TTFT (s) & Gap (ms) & Span (s) & Peak (MiB)\\
+\hline
+Burst & Baseline  & 100\% & 8.014  & ---     & 11.219 & 3,071.02\\
+Burst & Optimized & 100\% & 3.988  & ---     & 6.566  & 3,223.09\\
+Burst & Ablation  & 100\% & 7.989  & ---     & 11.189 & 3,071.02\\
+Pressure & Baseline  & 100\% & 11.783 & 360.666 & 13.119 & 3,080.75\\
+Pressure & Optimized & 100\% & 5.906  & 180.614 & 6.920  & 3,233.96\\
+Pressure & Ablation  & 100\% & 11.706 & 404.486 & 13.061 & 3,080.75\\
+\hline
+\end{tabular}
+\par\smallskip December 25 public run. TTFT and gap are p95 metrics. The displayed values are medians of three trials. Every trial was exact.
+\end{center}
+
+The optimized candidate passed all three public guards. Burst makespan was 6.566 s against a 14.024 s limit. Pressure makespan was 6.920 s against 16.399 s. Pressure p95 TTFT was 5.906 s against 14.729 s. The optimized run allocated about 152 MiB more peak memory on Burst and 153 MiB more on Pressure.
+
+\href{\Repo/blob/\EvidenceCommit/results/practice.json}{Raw run JSON}\quad
+\href{\Repo/blob/\EvidenceCommit/docs/progress/decode-batching-evidence.md}{Evidence and reproducibility record}
+
+\clearpage
+\section{Ablation, correctness, and independent reproduction}
+Serial decoding was retained as an ablation to evaluate the effect of the batching mechanism. The optimized candidate improved both primary latency metrics against both serial controls. The recorded public evaluation in each session comprised 18 trials, 216 request executions, and 5,472 emitted tokens. Every sequence matched the independent oracle.
+
+The five stress cases covered padding rejection, 24-request Burst and Pressure queues, minimum-size Pressure, and a maximum-cache singleton. The ten stress replays in each session matched the oracle across 112 request executions and 1,582 tokens. Targeted T4 tests also checked retained KV values, independent compact cache storage, positions, masks, and callback order.
+
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\hline
+Session & Burst TTFT reduction & Pressure gap reduction & Guards\\
+\hline
+December 16 & 44.1\% & 53.7\% & 3/3\\
+December 25 & 50.2\% & 49.9\% & 3/3\\
+\hline
+\end{tabular}
+\par\smallskip Each reduction uses the frozen baseline measured in that session.
+\end{center}
+
+The December 25 run used a new T4 allocation and the same verified source snapshot. Peak allocation matched across sessions. The two sessions' raw data and provenance were checked separately.
+
+\section{Limitations and conclusion}
+The results support bounded decode batching for the evaluated inference configuration. Packing and compaction add work and memory use. Padding also adds attention positions when cache lengths differ. The padding bound limits this cost. The observed gains cover the public workloads. Hidden-trace exactness, judge IPC timing, and performance on other hardware or models remain unverified.
+
+\section{Contributions and disclosures}
+\textbf{Team contribution.} This was a solo submission. Anandu was responsible for project direction, technical decisions, experimental review, validation, and submission preparation.
+
+\textbf{Reused resources.} The project uses the competition's setup and public benchmark fixtures, PyTorch, and Hugging Face Transformers model and cache functionality. It uses the \href{https://huggingface.co/Qwen/Qwen2.5-1.5B}{Qwen2.5-1.5B model} without weight changes.
+
+\textbf{AI assistance.} ChatGPT and OpenAI Codex assisted with technical understanding, implementation, debugging, experimental analysis, documentation, and report preparation. The participant supplied the report draft. AI assistance helped edit, typeset, and check it against verified evidence. Benchmark values come from recorded runs.
+
+\end{document}
